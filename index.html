@@ -367,9 +367,20 @@ function hideModal(){document.getElementById('modalOv').classList.remove('show')
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getFirestore,collection,doc,onSnapshot,addDoc,updateDoc,deleteDoc,setDoc,getDoc,getDocs,query,orderBy,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const app=initializeApp({apiKey:"AIzaSyC3vf083Qj1l-AxK79LPcvx8F1LdtMtdVw",authDomain:"canadian-american-stock.firebaseapp.com",projectId:"canadian-american-stock",storageBucket:"canadian-american-stock.firebasestorage.app",messagingSenderId:"916149478771",appId:"1:916149478771:web:7b25e704425dfbc207d106"});
 const db=getFirestore(app);
+
+/* La base n'est plus ouverte a tout venant : elle n'accepte que les appareils
+   qui ont ouvert une session invite Firebase. Rien a saisir pour l'utilisateur,
+   la session s'ouvre toute seule au chargement et se renouvelle d'elle-meme. */
+const auth=getAuth(app);
+const sessionBase=signInAnonymously(auth).catch(function(e){
+  /* On n'arrete pas l'application si la session echoue : tant que les regles
+     Firestore restent ouvertes, le stock doit continuer a fonctionner. */
+  console.error('session base',e);
+});
 
 let SHOPS=[
   {id:'depot',name:'Entrepôt — Rodrigo',isDepot:true},
@@ -389,6 +400,7 @@ async function loadConfig(){
 }
 
 window.startApp=async function(shop){
+  await sessionBase;           // rien ne part avant que la session soit ouverte
   S.shop=shop;
   window.alertPopupBlocked=false;
   window.existingAlertIds=new Set();
